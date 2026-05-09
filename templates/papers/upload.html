@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload Paper — PaperAI{% endblock %}
+{% block page_title %}Upload Paper{% endblock %}
+
+{% block content %}
+<div class="upload-container">
+    <form method="post" enctype="multipart/form-data" class="upload-form" id="upload-form">
+        {% csrf_token %}
+
+        {% if form.errors %}
+        <div class="form-errors">
+            {% for error in form.non_field_errors %}
+            <p class="error-text">{{ error }}</p>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Title -->
+        <div class="form-group">
+            <label for="id_title">Paper Title <span class="label-hint">(optional — auto-detected from content)</span></label>
+            {{ form.title }}
+        </div>
+
+        <!-- Upload Zone -->
+        <div class="upload-section">
+            <h3 class="section-label">Upload a File</h3>
+            <div class="drop-zone" id="drop-zone">
+                <div class="drop-zone-content">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <p class="drop-text">Drag & drop your paper here</p>
+                    <p class="drop-hint">or click to browse — PDF, DOCX, TXT (max 50 MB)</p>
+                    <span class="file-name" id="file-name"></span>
+                </div>
+                {{ form.file }}
+            </div>
+        </div>
+
+        <!-- Divider -->
+        <div class="upload-divider">
+            <span>OR</span>
+        </div>
+
+        <!-- URL Input -->
+        <div class="form-group">
+            <h3 class="section-label">Provide a URL</h3>
+            {{ form.source_url }}
+            <p class="field-hint">Link to a research paper on arXiv, PubMed, or any public repository</p>
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" class="btn btn-primary btn-full btn-lg" id="upload-submit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            Upload & Process
+        </button>
+    </form>
+</div>
+{% endblock %}

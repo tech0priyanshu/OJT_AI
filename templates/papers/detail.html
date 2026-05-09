@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ paper.title }} — PaperAI{% endblock %}
+{% block page_title %}Paper Details{% endblock %}
+
+{% block content %}
+<!-- Paper Info Header -->
+<div class="paper-header-card">
+    <div class="paper-header-top">
+        <span class="file-badge badge-{{ paper.file_type }}">{{ paper.file_type|upper }}</span>
+        <div class="paper-header-actions">
+            <a href="{% url 'paper_qa' paper.id %}" class="btn btn-accent">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                Ask Questions
+            </a>
+            <a href="{% url 'dashboard' %}" class="btn btn-secondary">Back</a>
+        </div>
+    </div>
+    <h2 class="detail-title">{{ paper.title }}</h2>
+    {% if paper.authors and paper.authors != 'Unknown' %}
+    <p class="detail-authors">{{ paper.authors }}</p>
+    {% endif %}
+    <div class="detail-meta">
+        <span>{{ paper.page_count }} pages</span>
+        <span>•</span>
+        <span>Uploaded {{ paper.uploaded_at|date:"M d, Y h:i A" }}</span>
+        <span>•</span>
+        <span>{{ paper.summary_count }} summaries</span>
+        <span>•</span>
+        <span>{{ paper.qa_count }} questions asked</span>
+    </div>
+</div>
+
+<!-- Extracted Text Preview -->
+<div class="card collapsible" id="text-preview-card">
+    <div class="card-header collapsible-toggle" onclick="toggleCollapse('text-preview')">
+        <h3>Extracted Text</h3>
+        <svg class="collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+            <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+    </div>
+    <div class="card-body collapsible-content" id="text-preview">
+        <pre class="text-preview">{{ paper.extracted_text|truncatechars:3000 }}</pre>
+    </div>
+</div>
+
+<!-- Summary Generation Form -->
+<div class="card" id="generate-summary-card">
+    <div class="card-header">
+        <h3>Generate Summary</h3>
+    </div>
+    <div class="card-body">
+        <form method="post" class="summary-form" id="summary-form">
+            {% csrf_token %}
+            <div class="form-row">
+                <div class="form-group flex-1">
+                    <label for="id_summary_type">Summary Type</label>
+                    {{ summarize_form.summary_type }}
+                </div>
+                <div class="form-group flex-1">
+                    <label for="id_length_preference">Length</label>
+                    {{ summarize_form.length_preference }}
+                </div>
+            </div>
+            <div class="form-group focus-area-group" id="focus-area-group" style="display: none;">
+                <label for="id_focus_area">Focus Area</label>
+                {{ summarize_form.focus_area }}
+            </div>
+            <button type="submit" class="btn btn-primary" id="generate-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                </svg>
+                Generate Summary
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Summaries List -->
+{% if summaries %}
+<div class="section-header">
+    <h2>Generated Summaries</h2>
+</div>
+<div class="summaries-list">
+    {% for summary in summaries %}
+    <div class="summary-card" id="summary-{{ summary.id }}">
+        <div class="summary-header">
+            <div class="summary-badges">
+                <span class="summary-type-badge badge-{{ summary.summary_type }}">{{ summary.get_summary_type_display }}</span>
+                <span class="summary-length-badge">{{ summary.get_length_preference_display }}</span>
+                {% if summary.focus_area %}
+                <span class="summary-focus-badge">{{ summary.focus_area }}</span>
+                {% endif %}
+            </div>
+            <span class="summary-date">{{ summary.created_at|date:"M d, Y h:i A" }}</span>
+        </div>
+        <div class="summary-content markdown-body">
+            {{ summary.content|linebreaksbr }}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% block extra_js %}
+<script>
+    // Show/hide focus area field based on summary type
+    const summaryType = document.getElementById('id_summary_type');
+    const focusGroup = document.getElementById('focus-area-group');
+
+    function toggleFocusArea() {
+        focusGroup.style.display = summaryType.value === 'focused' ? 'block' : 'none';
+    }
+    summaryType.addEventListener('change', toggleFocusArea);
+    toggleFocusArea();
+</script>
+{% endblock %}
+{% endblock %}

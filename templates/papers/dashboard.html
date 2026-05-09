@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard — PaperAI{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card" id="stat-papers">
+        <div class="stat-icon papers">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+        </div>
+        <div class="stat-info">
+            <span class="stat-value">{{ total_papers }}</span>
+            <span class="stat-label">Papers</span>
+        </div>
+    </div>
+    <div class="stat-card" id="stat-summaries">
+        <div class="stat-icon summaries">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="17" y1="10" x2="3" y2="10"></line>
+                <line x1="21" y1="6" x2="3" y2="6"></line>
+                <line x1="21" y1="14" x2="3" y2="14"></line>
+                <line x1="17" y1="18" x2="3" y2="18"></line>
+            </svg>
+        </div>
+        <div class="stat-info">
+            <span class="stat-value">{{ total_summaries }}</span>
+            <span class="stat-label">Summaries</span>
+        </div>
+    </div>
+    <div class="stat-card" id="stat-questions">
+        <div class="stat-icon questions">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+        </div>
+        <div class="stat-info">
+            <span class="stat-value">{{ total_questions }}</span>
+            <span class="stat-label">Questions</span>
+        </div>
+    </div>
+</div>
+
+<!-- Papers List -->
+<div class="section-header">
+    <h2>Your Papers</h2>
+    <a href="{% url 'upload' %}" class="btn btn-primary" id="btn-upload-new">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Upload Paper
+    </a>
+</div>
+
+{% if papers %}
+<div class="papers-grid">
+    {% for paper in papers %}
+    <div class="paper-card" id="paper-{{ paper.id }}">
+        <div class="paper-card-header">
+            <span class="file-badge badge-{{ paper.file_type }}">{{ paper.file_type|upper }}</span>
+            <span class="paper-date">{{ paper.uploaded_at|date:"M d, Y" }}</span>
+        </div>
+        <h3 class="paper-title">{{ paper.title|truncatechars:80 }}</h3>
+        {% if paper.authors and paper.authors != 'Unknown' %}
+        <p class="paper-authors">{{ paper.authors|truncatechars:60 }}</p>
+        {% endif %}
+        <div class="paper-stats">
+            <span class="paper-stat">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                </svg>
+                {{ paper.page_count }} pages
+            </span>
+            <span class="paper-stat">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                    <line x1="17" y1="10" x2="3" y2="10"></line>
+                    <line x1="21" y1="6" x2="3" y2="6"></line>
+                </svg>
+                {{ paper.summary_count }} summaries
+            </span>
+            <span class="paper-stat">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                {{ paper.qa_count }} Q&A
+            </span>
+        </div>
+        <div class="paper-actions">
+            <a href="{% url 'paper_detail' paper.id %}" class="btn btn-sm btn-secondary">View</a>
+            <a href="{% url 'paper_qa' paper.id %}" class="btn btn-sm btn-accent">Ask AI</a>
+            <form method="post" action="{% url 'delete_paper' paper.id %}" class="inline-form" onsubmit="return confirm('Delete this paper and all its data?')">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state" id="empty-state">
+    <div class="empty-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="64" height="64">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="12" y1="12" x2="12" y2="18"></line>
+            <line x1="9" y1="15" x2="15" y2="15"></line>
+        </svg>
+    </div>
+    <h3>No papers yet</h3>
+    <p>Upload your first research paper to get started with AI-powered summaries and Q&A.</p>
+    <a href="{% url 'upload' %}" class="btn btn-primary">Upload Your First Paper</a>
+</div>
+{% endif %}
+{% endblock %}

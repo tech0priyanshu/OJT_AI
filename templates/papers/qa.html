@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Q&A — {{ paper.title }} — PaperAI{% endblock %}
+{% block page_title %}Ask Questions{% endblock %}
+
+{% block content %}
+<!-- Paper Context Bar -->
+<div class="qa-paper-bar">
+    <div class="qa-paper-info">
+        <span class="file-badge badge-{{ paper.file_type }}">{{ paper.file_type|upper }}</span>
+        <h3>{{ paper.title|truncatechars:60 }}</h3>
+    </div>
+    <a href="{% url 'paper_detail' paper.id %}" class="btn btn-secondary btn-sm">View Paper</a>
+</div>
+
+<!-- Chat Container -->
+<div class="chat-container" id="chat-container">
+    <div class="chat-messages" id="chat-messages">
+        {% if qa_history %}
+            {% for qa in qa_history %}
+            <div class="chat-message user-message">
+                <div class="message-avatar user-avatar-sm">You</div>
+                <div class="message-bubble">
+                    <p>{{ qa.question }}</p>
+                    <span class="message-time">{{ qa.created_at|date:"M d, h:i A" }}</span>
+                </div>
+            </div>
+            <div class="chat-message ai-message">
+                <div class="message-avatar ai-avatar-sm">AI</div>
+                <div class="message-bubble">
+                    <div class="markdown-body">{{ qa.answer|linebreaksbr }}</div>
+                    <span class="message-time">{{ qa.created_at|date:"M d, h:i A" }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="chat-empty" id="chat-empty">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <h3>Ask anything about this paper</h3>
+                <p>The AI will answer based strictly on the paper's content.</p>
+                <div class="suggested-questions">
+                    <button class="suggested-q" onclick="fillQuestion('What is the main contribution of this paper?')">What is the main contribution?</button>
+                    <button class="suggested-q" onclick="fillQuestion('What methodology was used in this research?')">What methodology was used?</button>
+                    <button class="suggested-q" onclick="fillQuestion('What are the key findings and results?')">What are the key findings?</button>
+                    <button class="suggested-q" onclick="fillQuestion('What are the limitations of this study?')">What are the limitations?</button>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Chat Input -->
+    <div class="chat-input-area">
+        <form method="post" class="chat-form" id="chat-form">
+            {% csrf_token %}
+            <div class="chat-input-wrapper">
+                {{ form.question }}
+                <button type="submit" class="chat-send-btn" id="chat-send-btn" title="Send">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </div>
+        </form>
+        <p class="chat-disclaimer">AI answers are grounded in the paper's text. Always verify critical findings.</p>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    const chatMessages = document.getElementById('chat-messages');
+    const chatForm = document.getElementById('chat-form');
+    const questionInput = document.getElementById('id_question');
+    const sendBtn = document.getElementById('chat-send-btn');
+    const chatEmpty = document.getElementById('chat-empty');
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    // Scroll to bottom of chat
+    function scrollToBottom() {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    scrollToBottom();
+
+    // Fill question from suggested buttons
+    function fillQuestion(text) {
+        questionInput.value = text;
+        questionInput.focus();
+    }
+
+    // AJAX submit for Q&A
+    chatForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const question = questionInput.value.trim();
+        if (!question) return;
+
+        // Remove empty state
+        if (chatEmpty) chatEmpty.remove();
+
+        // Add user message
+        const userMsg = document.createElement('div');
+        userMsg.className = 'chat-message user-message';
+        userMsg.innerHTML = `
+            <div class="message-avatar user-avatar-sm">You</div>
+            <div class="message-bubble">
+                <p>${escapeHtml(question)}</p>
+                <span class="message-time">Just now</span>
+            </div>
+        `;
+        chatMessages.appendChild(userMsg);
+
+        // Add loading indicator
+        const loadingMsg = document.createElement('div');
+        loadingMsg.className = 'chat-message ai-message';
+        loadingMsg.id = 'loading-msg';
+        loadingMsg.innerHTML = `
+            <div class="message-avatar ai-avatar-sm">AI</div>
+            <div class="message-bubble">
+                <div class="typing-indicator">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+        `;
+        chatMessages.appendChild(loadingMsg);
+        scrollToBottom();
+
+        // Disable input
+        questionInput.value = '';
+        questionInput.disabled = true;
+        sendBtn.disabled = true;
+
+        // Send AJAX request
+        fetch(window.location.href, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `question=${encodeURIComponent(question)}`
+        })
+        .then(res => res.json())
+        .then(data => {
+            // Remove loading
+            document.getElementById('loading-msg').remove();
+
+            // Add AI response
+            const aiMsg = document.createElement('div');
+            aiMsg.className = 'chat-message ai-message';
+            aiMsg.innerHTML = `
+                <div class="message-avatar ai-avatar-sm">AI</div>
+                <div class="message-bubble">
+                    <div class="markdown-body">${data.answer.replace(/\n/g, '<br>')}</div>
+                    <span class="message-time">${data.created_at || 'Just now'}</span>
+                </div>
+            `;
+            chatMessages.appendChild(aiMsg);
+            scrollToBottom();
+        })
+        .catch(err => {
+            document.getElementById('loading-msg').remove();
+            const errMsg = document.createElement('div');
+            errMsg.className = 'chat-message ai-message';
+            errMsg.innerHTML = `
+                <div class="message-avatar ai-avatar-sm">AI</div>
+                <div class="message-bubble error-bubble">
+                    <p>Something went wrong. Please try again.</p>
+                </div>
+            `;
+            chatMessages.appendChild(errMsg);
+            scrollToBottom();
+        })
+        .finally(() => {
+            questionInput.disabled = false;
+            sendBtn.disabled = false;
+            questionInput.focus();
+        });
+    });
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+</script>
+{% endblock %}
+{% endblock %}
